@@ -1,0 +1,17 @@
+{
+  "id": "lan-patrol",
+  "name": "LAN Patrol Digest",
+  "version": "1.0.0",
+  "description": "Turns the last LAN Patrol result into a ranked digest and an attack-surface count per device.",
+  "type": "lan_patrol",
+  "platform": "any",
+  "entry": "plugin.py",
+  "permissions": [],
+  "dependencies": [],
+  "actions": {
+    "digest": {
+      "permissions": [],
+      "timeout": 15
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "temp-audit",
+  "name": "Temp File Audit",
+  "version": "1.0.0",
+  "description": "Measures the user's temp folder and reports the largest entries. Reports only; it never deletes a file.",
+  "type": "cleaner",
+  "platform": "any",
+  "entry": "plugin.py",
+  "permissions": ["filesystem.read"],
+  "dependencies": [],
+  "actions": {
+    "measure": {
+      "permissions": ["filesystem.read"],
+      "timeout": 45
+    }
+  }
+}

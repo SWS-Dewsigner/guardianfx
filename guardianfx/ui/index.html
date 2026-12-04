@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EchoCraft GuardianFX</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"></div>
+
+  <section id="login" class="login" aria-labelledby="loginTitle">
+    <div class="glass login-card">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <div>
+          <p class="eyebrow">EchoCraft</p>
+          <h1 id="loginTitle">GuardianFX</h1>
+        </div>
+      </div>
+      <p class="lede">LAN Patrol, the AI workforce and the local security core. Everything runs on this machine.</p>
+      <form id="loginForm" autocomplete="on">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" value="admin@guardianfx.local" required autocomplete="username">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password">
+        <button class="btn primary" type="submit" id="loginBtn">Sign in</button>
+        <p id="loginError" class="error" role="alert" hidden></p>
+      </form>
+      <p class="hint">First start writes the administrator password to <code>admin-password.txt</code> in the GuardianFX data folder.</p>
+    </div>
+  </section>
+
+  <div id="shell" class="shell" hidden>
+    <aside class="rail">
+      <div class="brand small">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <div>
+          <p class="eyebrow">EchoCraft</p>
+          <p class="wordmark">GuardianFX</p>
+        </div>
+      </div>
+      <nav id="nav" aria-label="Sections">
+        <button class="nav-item active" data-view="overview">Overview</button>
+        <button class="nav-item" data-view="lan">LAN Patrol</button>
+        <button class="nav-item" data-view="workforce">AI Workforce</button>
+        <button class="nav-item" data-view="threats">Threat Feed</button>
+        <button class="nav-item" data-view="plugins">Plugins</button>
+        <button class="nav-item" data-view="cloud">Cloud</button>
+        <button class="nav-item" data-view="audit">Audit</button>
+      </nav>
+      <div class="rail-foot">
+        <div class="who">
+          <span id="whoName">-</span>
+          <span id="whoRole" class="muted">-</span>
+        </div>
+        <button class="btn ghost" id="signOut">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="stage">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="pageKicker">Command deck</p>
+          <h1 id="pageTitle">Overview</h1>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-dot" id="healthDot" aria-hidden="true"></span>
+          <span id="healthText" class="muted">connecting</span>
+        </div>
+      </header>
+
+      <section id="view-overview" class="view active" aria-labelledby="pageTitle">
+        <div class="stats">
+          <article class="glass stat"><p class="stat-label">Devices seen</p><p class="stat-value" id="statDevices">-</p><p class="stat-note" id="statDevicesNote">no scan yet</p></article>
+          <article class="glass stat"><p class="stat-label">Critical findings</p><p class="stat-value" id="statCritical">-</p><p class="stat-note">open ports with clear-text or remote-admin risk</p></article>
+          <article class="glass stat"><p class="stat-label">Workforce</p><p class="stat-value" id="statWorkforce">-</p><p class="stat-note" id="statWorkforceNote">checking Ollama</p></article>
+          <article class="glass stat"><p class="stat-label">Audit records</p><p class="stat-value" id="statAudit">-</p><p class="stat-note" id="statAuditNote">hash-chained</p></article>
+        </div>
+
+        <div class="split">
+          <article class="glass panel">
+            <div class="panel-head">
+              <h2>Latest findings</h2>
+              <button class="btn ghost" id="refreshOverview">Refresh</button>
+            </div>
+            <ul class="findings" id="overviewFindings"><li class="muted">Run LAN Patrol to see findings.</li></ul>
+          </article>
+
+          <article class="glass panel">
+            <div class="panel-head">
+              <h2>Ask GuardianFX</h2>
+              <select id="taskSelect" aria-label="Guardian task"></select>
+            </div>
+            <p class="muted small">GuardianFX routes the task to the best installed free model. Without a model it answers from deterministic rules and says so.</p>
+            <textarea id="taskContext" rows="7" spellcheck="false" aria-label="Task data as JSON">{"findings": []}</textarea>
+            <div class="row">
+              <button class="btn primary" id="runTask">Run task</button>
+              <button class="btn ghost" id="fillFromScan">Use last scan</button>
+            </div>
+            <pre id="guardianOut" class="output" hidden></pre>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-lan" class="view" aria-labelledby="pageTitle">
+        <div class="glass panel">
+          <div class="panel-head">
+            <h2>LAN Patrol</h2>
+            <div class="row">
+              <button class="btn primary" id="scanBtn">Scan network</button>
+              <button class="btn danger" id="cancelScanBtn" hidden>Stop</button>
+            </div>
+          </div>
+          <p class="muted small">TCP-connect discovery on the local subnets plus the ARP cache. No credentials are tried and no device is changed.</p>
+          <div id="scanProgress" class="progress" hidden>
+            <div class="bar"><i id="scanBar"></i></div>
+            <p class="muted small" id="scanText">starting</p>
+          </div>
+        </div>
+
+        <div class="split lan-split">
+          <article class="glass panel">
+            <div class="panel-head"><h2>Devices</h2><span class="muted small" id="lanCount"></span></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Device</th><th>Address</th><th>Vendor</th><th>Ports</th><th>Risk</th></tr></thead>
+                <tbody id="deviceRows"><tr><td colspan="5" class="muted">No devices yet.</td></tr></tbody>
+              </table>
+            </div>
+          </article>
+          <article class="glass panel detail" id="deviceDetail">
+            <h2>Device detail</h2>
+            <p class="muted">Select a device to see its ports, evidence and remediation.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-workforce" class="view" aria-labelledby="pageTitle">
+        <div class="glass panel" id="consentBanner" hidden>
+          <div class="panel-head"><h2>May GuardianFX download its workforce?</h2></div>
+          <p>GuardianFX runs on free, local Ollama models. Downloading them needs your permission once; after that they work offline with no account, key or subscription. Nothing is downloaded until you allow it.</p>
+          <div id="consentList" class="chips"></div>
+          <div class="row">
+            <button class="btn primary" id="consentBtn">Allow these downloads</button>
+          </div>
+        </div>
+
+        <div class="glass panel">
+          <div class="panel-head">
+            <h2>Local model runtime</h2>
+            <span class="muted small" id="ollamaStatus">checking</span>
+          </div>
+          <p class="muted small">Installed models are read from Ollama at <code id="ollamaEndpoint">http://127.0.0.1:11434</code>. Sizes marked ~ are published download estimates; installed sizes are measured.</p>
+        </div>
+
+        <div class="cards" id="catalogCards"></div>
+
+        <div class="glass panel">
+          <div class="panel-head"><h2>Task routing</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Task</th><th>Assigned model</th><th>State</th></tr></thead>
+              <tbody id="assignRows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="glass panel">
+          <div class="panel-head"><h2>Download jobs</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Model</th><th>State</th><th>Progress</th><th>Detail</th></tr></thead>
+              <tbody id="jobRows"><tr><td colspan="4" class="muted">No downloads in this session.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-threats" class="view" aria-labelledby="pageTitle">
+        <div class="glass panel">
+          <div class="panel-head">
+            <h2>CISA Known Exploited Vulnerabilities</h2>
+            <button class="btn primary" id="threatSyncBtn">Sync feed</button>
+          </div>
+          <p class="muted small" id="threatStatus">No feed synced yet.</p>
+          <div class="row">
+            <input id="threatQuery" type="search" placeholder="Search CVE, vendor or product">
+            <button class="btn ghost" id="threatSearchBtn">Search</button>
+          </div>
+        </div>
+        <div class="glass panel">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>CVE</th><th>Vendor</th><th>Product</th><th>Added</th><th>Ransomware</th></tr></thead>
+              <tbody id="threatRows"><tr><td colspan="5" class="muted">Sync the feed to list vulnerabilities.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-plugins" class="view" aria-labelledby="pageTitle">
+        <div class="glass panel">
+          <div class="panel-head">
+            <h2>Plugins</h2>
+            <button class="btn ghost" id="pluginReload">Reload manifests</button>
+          </div>
+          <p class="muted small">Each action runs in its own isolated interpreter with a hard timeout. Declared permissions are enforced by the host; see SECURITY.md for the exact boundary.</p>
+          <div id="pluginErrors" class="error" hidden></div>
+        </div>
+        <div class="cards" id="pluginCards"></div>
+      </section>
+
+      <section id="view-cloud" class="view" aria-labelledby="pageTitle">
+        <div class="split">
+          <article class="glass panel">
+            <div class="panel-head">
+              <h2>Cloud sync</h2>
+              <span class="pill sev-info" id="syncPill">checking</span>
+            </div>
+            <p class="muted small" id="syncText">Snapshots go to a private GitHub repository. Credentials and password hashes never leave this machine.</p>
+            <p class="small" id="syncMeta">No sync has run from this device yet.</p>
+            <div class="row">
+              <button class="btn primary" id="syncPush">Push snapshot</button>
+              <button class="btn ghost" id="syncPull">Pull &amp; adopt scan</button>
+            </div>
+          </article>
+          <article class="glass panel">
+            <div class="panel-head">
+              <h2>Signed updates</h2>
+              <span class="pill sev-info" id="updatePill">not checked</span>
+            </div>
+            <p class="small" id="updateText">Every update manifest is signed with the GuardianFX release key and hash-checked before it is installed.</p>
+            <div class="row">
+              <button class="btn ghost" id="updateCheck">Check for updates</button>
+              <button class="btn primary" id="updateApply" disabled>Apply update</button>
+            </div>
+          </article>
+        </div>
+        <div class="glass panel">
+          <div class="panel-head">
+            <h2>Remote plugin registry</h2>
+            <button class="btn ghost" id="registryRefresh">Refresh registry</button>
+          </div>
+          <p class="muted small" id="registryText">The registry is signed with the GuardianFX release key; each plugin is hash-verified before install.</p>
+        </div>
+        <div class="cards" id="registryCards"></div>
+      </section>
+
+      <section id="view-audit" class="view" aria-labelledby="pageTitle">
+        <div class="glass panel">
+          <div class="panel-head">
+            <h2>Audit chain</h2>
+            <div class="row">
+              <button class="btn ghost" id="auditRefresh">Refresh</button>
+              <button class="btn primary" id="verifyBtn">Verify chain</button>
+            </div>
+          </div>
+          <p class="muted small" id="verifyOut">Every privileged action appends a record whose hash chains to the previous one.</p>
+        </div>
+        <div class="glass panel">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>When</th><th>Actor</th><th>Action</th><th>Subject</th><th>Hash</th></tr></thead>
+              <tbody id="auditRows"><tr><td colspan="6" class="muted">No records.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>

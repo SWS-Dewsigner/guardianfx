@@ -1,0 +1,17 @@
+{
+  "id": "finding-triage",
+  "name": "Finding Triage",
+  "version": "1.0.0",
+  "description": "Groups LAN findings by root cause and orders them by severity without a model call.",
+  "type": "threat_intel",
+  "platform": "any",
+  "entry": "plugin.py",
+  "permissions": [],
+  "dependencies": [],
+  "actions": {
+    "group": {
+      "permissions": [],
+      "timeout": 15
+    }
+  }
+}
