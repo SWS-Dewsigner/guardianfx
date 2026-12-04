@@ -27,8 +27,10 @@ guardian-core/
     updater.py       signed auto-update with import test and rollback
     cli.py           serve / scan / workforce / threats / oui / plugins / cloud / registry / update
     ui/              the Aero web client served by the same process
-  plugins/           lan-patrol, temp-audit, finding-triage
-  tests/             137 unit and integration tests
+  plugins/           nine built-in plugins (LAN, cleaner, triage, startup, disk,
+                     privacy, ports, executable hygiene, device profile)
+  registry-plugins/  plugins published only through the signed registry
+  tests/             147 unit and integration tests
   tools/publish.py   maintainer tool that signs the registry and the release
   dist/              signed release archive and update manifest
 ```

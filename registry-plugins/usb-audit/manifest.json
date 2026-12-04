@@ -1,0 +1,17 @@
+{
+  "id": "usb-audit",
+  "name": "USB History",
+  "version": "1.0.0",
+  "description": "Lists USB storage devices Windows has recorded and the removable drives mounted now. Distributed through the signed registry, not shipped with the core.",
+  "type": "device_management",
+  "platform": "windows",
+  "entry": "plugin.py",
+  "permissions": ["system.inventory"],
+  "dependencies": [],
+  "actions": {
+    "list": {
+      "permissions": ["system.inventory"],
+      "timeout": 30
+    }
+  }
+}

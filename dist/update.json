@@ -1,9 +1,9 @@
 {
   "minCore": "1.0.0",
-  "notes": "Cloud sync to a private GitHub repo, a signed remote plugin registry, and verified auto-update with rollback.",
-  "package": "dist/guardianfx-1.1.0.zip",
-  "released": "2026-12-04T19:01:44+00:00",
+  "notes": "Nine built-in plugins, a two-plugin signed registry, and the distribution layer reviewed.",
+  "package": "dist/guardianfx-1.2.0.zip",
+  "released": "2026-12-04T19:17:44+00:00",
   "schema": 1,
-  "sha256": "477be536173c83f95c904536c7fc21929a1c79b9570f6ae6cf0987d03ffdf9c5",
-  "version": "1.1.0"
+  "sha256": "5dea7cb37af18fca83f5edfd400fe526f439369ac879a9faa3b10ccb1ad6817a",
+  "version": "1.2.0"
 }

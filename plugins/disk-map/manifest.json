@@ -1,0 +1,17 @@
+{
+  "id": "disk-map",
+  "name": "Disk Map",
+  "version": "1.0.0",
+  "description": "Measures the folders under a path you choose and reports the largest ones and the largest files. Read-only and bounded.",
+  "type": "storage",
+  "platform": "any",
+  "entry": "plugin.py",
+  "permissions": ["filesystem.read"],
+  "dependencies": [],
+  "actions": {
+    "measure": {
+      "permissions": ["filesystem.read"],
+      "timeout": 60
+    }
+  }
+}

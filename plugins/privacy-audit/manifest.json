@@ -1,0 +1,17 @@
+{
+  "id": "privacy-audit",
+  "name": "Privacy Audit",
+  "version": "1.0.0",
+  "description": "Reads the Windows privacy switches that matter (telemetry policy, advertising ID, activity history) and reports their current values. Read-only.",
+  "type": "privacy",
+  "platform": "windows",
+  "entry": "plugin.py",
+  "permissions": ["system.inventory"],
+  "dependencies": [],
+  "actions": {
+    "check": {
+      "permissions": ["system.inventory"],
+      "timeout": 20
+    }
+  }
+}

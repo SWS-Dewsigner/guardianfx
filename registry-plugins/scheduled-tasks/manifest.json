@@ -1,0 +1,17 @@
+{
+  "id": "scheduled-tasks",
+  "name": "Scheduled Tasks",
+  "version": "1.0.0",
+  "description": "Lists Windows scheduled tasks with their state and the command they run, so a persistence entry is visible. Distributed through the signed registry.",
+  "type": "optimizer",
+  "platform": "windows",
+  "entry": "plugin.py",
+  "permissions": ["system.inventory"],
+  "dependencies": [],
+  "actions": {
+    "list": {
+      "permissions": ["system.inventory"],
+      "timeout": 60
+    }
+  }
+}

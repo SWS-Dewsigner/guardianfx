@@ -86,7 +86,8 @@ class HostTests(unittest.TestCase):
 
     def test_builtin_plugins_load(self):
         ids = {plugin["id"] for plugin in self.host.list()}
-        self.assertEqual(ids, {"lan-patrol", "temp-audit", "finding-triage"})
+        folders = {folder.name for folder in BUILTIN.iterdir() if (folder / "manifest.json").is_file()}
+        self.assertEqual(ids, folders)
         self.assertEqual(self.host.errors(), [])
 
     def test_digest_is_real_calculation(self):

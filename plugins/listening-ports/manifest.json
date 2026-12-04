@@ -1,0 +1,17 @@
+{
+  "id": "listening-ports",
+  "name": "Listening Ports",
+  "version": "1.0.0",
+  "description": "Lists TCP ports this machine is listening on, with the owning process name and address family, from netstat and tasklist.",
+  "type": "network_scanner",
+  "platform": "windows",
+  "entry": "plugin.py",
+  "permissions": ["system.inventory"],
+  "dependencies": [],
+  "actions": {
+    "list": {
+      "permissions": ["system.inventory"],
+      "timeout": 30
+    }
+  }
+}

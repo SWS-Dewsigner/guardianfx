@@ -1,52 +1,39 @@
 {
-  "generatedAt": "2026-12-04T19:01:43+00:00",
+  "generatedAt": "2026-12-04T19:17:43+00:00",
   "keyFingerprint": "SHA256:8d4786e091064a0a323a7f19d2bc5b2927012b6f428b7ec7065d3680fae16fb6",
   "plugins": [
     {
-      "digest": "sha256:e3b9f21d40b4aab475c6ee13c8f7c84ac25d0eb36dd890f66bd692c747301412",
+      "digest": "sha256:930968e0f462df66bb551b4486d811df419ae32f821ae6a1c0c77c681f865651",
       "files": [
         "manifest.json",
         "plugin.py"
       ],
-      "id": "finding-triage",
+      "id": "scheduled-tasks",
       "minCore": "1.1.0",
-      "name": "Finding Triage",
-      "path": "plugins/finding-triage",
-      "permissions": [],
-      "summary": "Groups LAN findings by root cause and orders them by severity without a model call.",
-      "type": "threat_intel",
-      "version": "1.0.0"
-    },
-    {
-      "digest": "sha256:3658faadded91b1077927a185ca8a05f103f6a5205b5e6091e817b2e558cd2e6",
-      "files": [
-        "manifest.json",
-        "plugin.py"
-      ],
-      "id": "lan-patrol",
-      "minCore": "1.1.0",
-      "name": "LAN Patrol Digest",
-      "path": "plugins/lan-patrol",
-      "permissions": [],
-      "summary": "Turns the last LAN Patrol result into a ranked digest and an attack-surface count per device.",
-      "type": "lan_patrol",
-      "version": "1.0.0"
-    },
-    {
-      "digest": "sha256:c2194a05f9f5a9a2cd5b727f1dd16dc825632aa8504dd663eab830d02830377d",
-      "files": [
-        "manifest.json",
-        "plugin.py"
-      ],
-      "id": "temp-audit",
-      "minCore": "1.1.0",
-      "name": "Temp File Audit",
-      "path": "plugins/temp-audit",
+      "name": "Scheduled Tasks",
+      "path": "plugins/scheduled-tasks",
       "permissions": [
-        "filesystem.read"
+        "system.inventory"
       ],
-      "summary": "Measures the user's temp folder and reports the largest entries. Reports only; it never deletes a file.",
-      "type": "cleaner",
+      "summary": "Lists Windows scheduled tasks with their state and the command they run, so a persistence entry is visible. Distributed through the signed registry.",
+      "type": "optimizer",
+      "version": "1.0.0"
+    },
+    {
+      "digest": "sha256:1c42d5d86760cd63a0403d40330f5539acf08b3eef7fda86e1bbfe4fec1d02cd",
+      "files": [
+        "manifest.json",
+        "plugin.py"
+      ],
+      "id": "usb-audit",
+      "minCore": "1.1.0",
+      "name": "USB History",
+      "path": "plugins/usb-audit",
+      "permissions": [
+        "system.inventory"
+      ],
+      "summary": "Lists USB storage devices Windows has recorded and the removable drives mounted now. Distributed through the signed registry, not shipped with the core.",
+      "type": "device_management",
       "version": "1.0.0"
     }
   ],

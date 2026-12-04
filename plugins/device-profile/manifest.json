@@ -1,0 +1,17 @@
+{
+  "id": "device-profile",
+  "name": "Device Profile",
+  "version": "1.0.0",
+  "description": "Reports the operating system build, processor, memory and fixed disks of this machine from the registry and the OS APIs.",
+  "type": "device_management",
+  "platform": "windows",
+  "entry": "plugin.py",
+  "permissions": ["system.inventory"],
+  "dependencies": [],
+  "actions": {
+    "describe": {
+      "permissions": ["system.inventory"],
+      "timeout": 20
+    }
+  }
+}

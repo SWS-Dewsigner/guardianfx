@@ -7,6 +7,6 @@ assessment, and the secured HTTP service the desktop and mobile clients use.
 Standard library only. No proprietary, hosted or subscription components.
 """
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 __product__ = "EchoCraft GuardianFX"
 __license__ = "MIT"

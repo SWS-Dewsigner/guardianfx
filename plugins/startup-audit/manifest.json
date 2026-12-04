@@ -1,0 +1,17 @@
+{
+  "id": "startup-audit",
+  "name": "Startup Audit",
+  "version": "1.0.0",
+  "description": "Lists everything that runs at sign-in from the Run keys and Startup folders, with the command line and where it came from. Read-only.",
+  "type": "optimizer",
+  "platform": "windows",
+  "entry": "plugin.py",
+  "permissions": ["system.inventory"],
+  "dependencies": [],
+  "actions": {
+    "list": {
+      "permissions": ["system.inventory"],
+      "timeout": 20
+    }
+  }
+}
