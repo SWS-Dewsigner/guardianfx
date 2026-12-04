@@ -1,2 +1,3 @@
-# guardianfx
-EchoCraft GuardianFX core: LAN Patrol, AI workforce, plugin host, signed plugin registry, private-repo cloud sync and verified auto-update. Python standard library only.
+# EchoCraft GuardianFX core
+
+Shared intelligence layer for the GuardianFX ecosystem.
