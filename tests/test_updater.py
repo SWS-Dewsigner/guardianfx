@@ -35,11 +35,16 @@ class UpdaterTests(unittest.TestCase):
         self._tmp.cleanup()
 
     # -- helpers ---------------------------------------------------------
-    def _package(self, package_version: str) -> bytes:
+    def _package(self, package_version: str, with_plugins: bool = False) -> bytes:
         source = self.root / f"src-{package_version}" / "guardianfx"
         source.mkdir(parents=True, exist_ok=True)
         (source / "__init__.py").write_text(f'__version__ = "{package_version}"\n', encoding="utf-8")
         (source / "feature.py").write_text("FEATURE = 'cloud'\n", encoding="utf-8")
+        if with_plugins:
+            plugin = source.parent / "plugins" / "demo-plugin"
+            plugin.mkdir(parents=True, exist_ok=True)
+            (plugin / "manifest.json").write_text('{"id": "demo-plugin"}', encoding="utf-8")
+            (plugin / "plugin.py").write_text("def run(action, payload, permissions):\n    return {}\n", encoding="utf-8")
         archive = self.root / f"guardianfx-{package_version}.zip"
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
             for path in sorted((source.parent).rglob("*")):
@@ -48,8 +53,8 @@ class UpdaterTests(unittest.TestCase):
         return archive.read_bytes()
 
     def _seed_channel(self, manifest_version: str, package_version: str | None = None,
-                      digest: str | None = None) -> None:
-        data = self._package(package_version or manifest_version)
+                      digest: str | None = None, with_plugins: bool = False) -> None:
+        data = self._package(package_version or manifest_version, with_plugins=with_plugins)
         name = f"dist/guardianfx-{package_version or manifest_version}.zip"
         self.api.seed(name, data)
         manifest = {
@@ -102,6 +107,28 @@ class UpdaterTests(unittest.TestCase):
         self.assertTrue((Path(result["backup"]) / "old-only.py").is_file())
         self.assertTrue((self.paths.updates / "state.json").is_file())
         self.assertEqual(self.audit.tail(1)[0]["kind"], "update.activate")
+
+    def test_apply_installs_the_plugins_shipped_in_the_archive(self) -> None:
+        previous = self.install.parent / "plugins" / "old-plugin"
+        previous.mkdir(parents=True)
+        (previous / "plugin.py").write_text("OLD = True\n", encoding="utf-8")
+        self._seed_channel("1.1.0", with_plugins=True)
+        result = self._updater().apply(activate=True)
+        self.assertTrue(result["pluginsUpdated"])
+        plugins = self.install.parent / "plugins"
+        self.assertTrue((plugins / "demo-plugin" / "plugin.py").is_file())
+        self.assertFalse((plugins / "old-plugin").exists())
+        self.assertTrue((Path(result["pluginsBackup"]) / "old-plugin" / "plugin.py").is_file())
+
+    def test_existing_plugins_survive_an_archive_without_them(self) -> None:
+        plugins = self.install.parent / "plugins" / "kept-plugin"
+        plugins.mkdir(parents=True)
+        (plugins / "plugin.py").write_text("KEPT = True\n", encoding="utf-8")
+        self._seed_channel("1.1.0")
+        result = self._updater().apply(activate=True)
+        self.assertFalse(result["pluginsUpdated"])
+        self.assertIsNone(result["pluginsBackup"])
+        self.assertTrue((plugins / "plugin.py").is_file())
 
     def test_apply_rejects_a_hash_mismatch(self) -> None:
         self._seed_channel("1.1.0", digest="0" * 64)

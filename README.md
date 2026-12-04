@@ -30,7 +30,7 @@ guardian-core/
   plugins/           nine built-in plugins (LAN, cleaner, triage, startup, disk,
                      privacy, ports, executable hygiene, device profile)
   registry-plugins/  plugins published only through the signed registry
-  tests/             147 unit and integration tests
+  tests/             145 unit and integration tests
   tools/publish.py   maintainer tool that signs the registry and the release
   dist/              signed release archive and update manifest
 ```
@@ -116,7 +116,7 @@ CSP and the other hardening headers, one structured log line per API request
 with an id and a duration, and an append-only audit journal where each record
 hashes the previous one. `SECURITY.md` lists the boundary precisely.
 
-### Sync, registry, signing and updates (1.1.0)
+### Sync, registry, signing and updates
 A GuardianFX installation can keep itself current without a hosted service. All
 three flows use one GitHub repository each and one Ed25519 release key whose
 public half ships inside the package (`guardianfx/trust/`).
@@ -129,8 +129,11 @@ public half ships inside the package (`guardianfx/trust/`).
 - **Remote plugin registry** (`SWS-Dewsigner/guardianfx-plugins`) is
   `registry.json` plus a detached signature, with a per-plugin digest over its
   exact file set. Install re-hashes the download, re-validates the manifest,
-  refuses permissions the signed entry did not advertise and writes
-  `provenance.json` into the installed folder.
+  refuses permissions the signed entry did not advertise, writes
+  `provenance.json` into the installed folder and enables the plugin, since the
+  caller just accepted its permission list. The registry carries only plugins
+  the core does not ship (`usb-audit`, `scheduled-tasks`); the nine built-ins
+  arrive with the package.
 - **Auto-update** reads a signed `update.json`, verifies the archive SHA-256,
   extracts with path-traversal and symlink guards, keeps the previous package as
   a backup, swaps in the new files, import-tests them in a subprocess and
@@ -139,7 +142,7 @@ public half ships inside the package (`guardianfx/trust/`).
 
 ```bash
 guardianfx cloud status | push | pull --apply | auto --interval 900
-guardianfx registry refresh | catalog | install temp-audit --accept-permissions
+guardianfx registry refresh | catalog | install usb-audit --accept-permissions
 guardianfx update check | apply
 ```
 
@@ -151,7 +154,7 @@ and `docs/DISTRIBUTION.md` cover the formats, key handling and failure modes.
 
 | Check | Result |
 |---|---|
-| Unit + integration suite | `python -m unittest discover -s tests -t .` → **137 tests, OK** |
+| Unit + integration suite | `python -m unittest discover -s tests -t .` → **145 tests, OK** |
 | Real LAN scan (this machine, two /24s) | **9 devices, 8 findings, 27.3 s** over 504 probed hosts; gateway `192.168.0.1` (TP-Link) |
 | Risk rules on that scan | `192.168.1.200` (TL-SG2210P) **critical** for open Telnet; gateway **medium** for UPnP; own SMB listeners **low** |
 | IEEE OUI registry sync | **40,617 assignments**, 3.9 MB, cached and used for vendor names |
@@ -161,8 +164,11 @@ and `docs/DISTRIBUTION.md` cover the formats, key handling and failure modes.
 | Audit chain | *Verify chain* → “Chain intact: 6 records verified.” |
 | CLI JSON output on a cp1252 console | crashed on non-ASCII hostnames → `sys.stdout.reconfigure(utf-8)`; rerun exit 0 |
 | Plugin isolation | a 30 s worker is killed at its 1 s timeout; an undeclared action is refused; `temp-audit` measured a real folder and deleted nothing |
-| Signed registry, live | `registry refresh` against `SWS-Dewsigner/guardianfx-plugins` → signature verified, 3 plugins; `registry install temp-audit` into a clean home → installed, digest matched, plugin ran under the isolated worker |
-| Signed update channel, live | `update check` against `SWS-Dewsigner/guardianfx` → manifest signature verified, current 1.1.0, latest 1.1.0; apply and rollback covered by tests against a loopback GitHub API stand-in |
+| Nine built-in plugins | `plugins list` and the Plugins view show all nine enabled, each with its declared actions; `tests/test_plugin_catalogue.py` runs every one against real machine data |
+| Signed registry, live | `registry refresh` against `SWS-Dewsigner/guardianfx-plugins` → signature verified, 2 plugins; `registry install usb-audit --accept-permissions` into a clean home → enabled, digest matched, provenance written, plugin executed and returned this machine's USB history (0 recorded devices, 0 removable drives) |
+| Registry install through the UI | Cloud → *Refresh registry* → *Install* on USB History → in-page confirmation → toast `usb-audit: installed`, card switched to INSTALLED |
+| Signed update apply, live | a copy of the package at 1.1.0 ran `update apply` against `SWS-Dewsigner/guardianfx`: manifest signature verified, 1.2.0 archive downloaded from GitHub, SHA-256 matched `5dea7cb3…`, package swapped, import test printed `1.2.0`, backup directory kept `__version__ = "1.1.0"` |
+| Windows client (WinUI 3) | `clients/winui` builds with Windows App SDK 1.8 (0 warnings) and launches a responding window titled `EchoGuardFX`; the sign-in and plugin flows were not clicked inside the app |
 | Cloud sync | push, pull, conflict, public-repository refusal and audit records covered by tests against a loopback GitHub API stand-in; a live push needs a token and a private repository |
 
 The UI was driven in a browser: sign-in, LAN scan, device detail, workforce
@@ -170,6 +176,22 @@ consent, a real model task, plugin invocation, threat sync and audit
 verification, then the Cloud panel (sync status, registry install and update
 check). `HONEST-STATUS.md` records what those runs broke and what was not
 observed.
+
+## Windows client (WinUI 3)
+
+`clients/winui/` is a WinUI 3 (Windows App SDK 1.8, .NET 8) desktop client for
+this service: sign-in against the real API with token refresh, a live overview,
+the plugin list with each manifest's actions, and the JSON a plugin returns.
+Mica backdrop on Windows 11.
+
+It is a new client, not a port of the 36,000-line WPF application in
+`windows-app/EchoGuardFX`, which is unchanged and still builds on its own.
+
+```bash
+cd "EchoCraft FX Aero/Apps/EchoCraft GuardFX/guardian-core/clients/winui"
+dotnet build -c Release
+./bin/Release/net8.0-windows10.0.19041.0/win-x64/EchoGuardFX.WinUI.exe
+```
 
 ## Repositories
 

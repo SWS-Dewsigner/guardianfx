@@ -53,13 +53,17 @@ Installation refuses: an invalid registry signature, a digest mismatch, a
 manifest id or version that disagrees with the entry, a permission the entry did
 not advertise, a `minCore` newer than the running core, and an unaccepted
 permission list. Installed folders get `provenance.json` with the source
-repository, registry blob SHA, digest and fingerprint. Replacement and removal
-move the old folder to `<home>/plugin-backups/`; nothing is deleted.
+repository, registry blob SHA, digest and fingerprint, and the plugin is enabled
+because the caller just accepted its permissions (a plugin whose declared
+dependency is missing stays disabled and the result says which). Replacement and
+removal move the old folder to `<home>/plugin-backups/`; nothing is deleted.
 
-Publish:
+The published registry carries only plugins the core does not ship, so every
+entry is something a user cannot already install. Build it from
+`registry-plugins/`:
 
 ```bash
-python tools/publish.py registry --plugins plugins --key .release-keys/release.pem --out dist
+python tools/publish.py registry --plugins registry-plugins --key .release-keys/release.pem --out dist
 ```
 
 Sign after the last edit: the signature covers the exact bytes.
@@ -79,7 +83,7 @@ and reports the reason. Activation takes effect on the next service start.
 Publish:
 
 ```bash
-python tools/publish.py update --version 1.1.0 --key .release-keys/release.pem --out dist --notes "..."
+python tools/publish.py update --version 1.2.0 --key .release-keys/release.pem --out dist --notes "..."
 ```
 
 ## Limits

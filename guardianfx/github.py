@@ -119,15 +119,8 @@ class GitHub:
             )
 
     # -- endpoints -------------------------------------------------------
-    def user(self) -> dict:
-        return self.request("GET", "/user")
-
     def repository(self, owner: str, repo: str) -> dict:
         return self.request("GET", f"/repos/{owner}/{repo}")
-
-    def create_repository(self, name: str, private: bool = True, description: str = "") -> dict:
-        self._require_token("Creating a repository")
-        return self.request("POST", "/user/repos", {"name": name, "private": private, "description": description})
 
     def contents(self, owner: str, repo: str, path: str, ref: str | None = None) -> tuple[bytes, str]:
         """Read one file. Returns ``(bytes, blob_sha)``."""
@@ -147,14 +140,6 @@ class GitHub:
             raise GitHubError(502, f"{path} in {owner}/{repo} has no readable content")
         return raw, str(payload.get("sha", ""))
 
-    def directory(self, owner: str, repo: str, path: str = "", ref: str | None = None) -> list[dict]:
-        suffix = f"?ref={urllib.parse.quote(ref)}" if ref else ""
-        quoted = urllib.parse.quote(path.strip("/"), safe="/")
-        payload = self.request("GET", f"/repos/{owner}/{repo}/contents/{quoted}{suffix}")
-        if not isinstance(payload, list):
-            raise GitHubError(400, f"{path} in {owner}/{repo} is a file, not a directory")
-        return payload
-
     def put(self, owner: str, repo: str, path: str, data: bytes, message: str,
             sha: str | None = None, branch: str | None = None) -> dict:
         self._require_token(f"Writing {path}")
@@ -168,13 +153,3 @@ class GitHub:
             body["branch"] = branch
         return self.request("PUT", self._contents_path(owner, repo, path), body)
 
-    def put_text(self, owner: str, repo: str, path: str, text: str, message: str,
-                 sha: str | None = None, branch: str | None = None) -> dict:
-        return self.put(owner, repo, path, text.encode("utf-8"), message, sha=sha, branch=branch)
-
-    def delete(self, owner: str, repo: str, path: str, message: str, sha: str, branch: str | None = None) -> dict:
-        self._require_token(f"Deleting {path}")
-        body: dict = {"message": message, "sha": sha}
-        if branch:
-            body["branch"] = branch
-        return self.request("DELETE", self._contents_path(owner, repo, path), body)

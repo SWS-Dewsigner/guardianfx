@@ -31,23 +31,17 @@ class GitHubClientTests(unittest.TestCase):
         self.assertEqual(data, b"# GuardianFX\n")
         self.assertEqual(sha, FakeGitHub.blob_sha(data))
 
-    def test_directory_listing_distinguishes_files_and_folders(self) -> None:
-        self.api.seed("plugins/one/manifest.json", "{}")
-        self.api.seed("plugins/one/plugin.py", "")
-        entries = self.client.directory("demo", "guardianfx", "plugins/one")
-        self.assertEqual({entry["name"] for entry in entries}, {"manifest.json", "plugin.py"})
-
     def test_write_then_update_uses_sha(self) -> None:
-        created = self.client.put_text("demo", "guardianfx", "state.json", "{}", "add state")
+        created = self.client.put("demo", "guardianfx", "state.json", b"{}", "add state")
         self.assertIn("commit", created)
         first_sha = self.api.blob_sha(self.api.files["state.json"])
-        self.client.put_text("demo", "guardianfx", "state.json", '{"a":1}', "update", sha=first_sha)
+        self.client.put("demo", "guardianfx", "state.json", b'{"a":1}', "update", sha=first_sha)
         self.assertEqual(self.api.files["state.json"], b'{"a":1}')
 
     def test_stale_sha_reports_conflict(self) -> None:
         self.api.seed("state.json", "{}")
         with self.assertRaises(GitHubError) as caught:
-            self.client.put_text("demo", "guardianfx", "state.json", "{}", "update", sha="0" * 40)
+            self.client.put("demo", "guardianfx", "state.json", b"{}", "update", sha="0" * 40)
         self.assertEqual(caught.exception.status, 409)
         self.assertIn("retry", str(caught.exception))
 
@@ -60,14 +54,9 @@ class GitHubClientTests(unittest.TestCase):
     def test_write_without_token_explains_the_variable(self) -> None:
         self.client.token = ""
         with self.assertRaises(GitHubError) as caught:
-            self.client.put_text("demo", "guardianfx", "state.json", "{}", "add")
+            self.client.put("demo", "guardianfx", "state.json", b"{}", "add")
         self.assertEqual(caught.exception.status, 401)
         self.assertIn("GUARDIANFX_GITHUB_TOKEN", str(caught.exception))
-
-    def test_create_repository(self) -> None:
-        result = self.client.create_repository("guardianfx-sync", private=True, description="snapshots")
-        self.assertEqual(result["name"], "guardianfx-sync")
-        self.assertTrue(self.api.created[0]["private"])
 
     def test_repository_reports_private(self) -> None:
         self.assertTrue(self.client.repository("demo", "guardianfx")["private"])

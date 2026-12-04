@@ -82,6 +82,7 @@ class Updater:
         self.audit = audit
         self.public_key = Path(public_key)
         self.current_version = current_version
+        self._staged_plugins: Path | None = None
 
     # -- channel ---------------------------------------------------------
     def _manifest(self) -> dict:
@@ -156,6 +157,8 @@ class Updater:
                 f"The update archive does not contain a guardianfx/ package (looked in {stage_root}). "
                 "Nothing was installed."
             )
+        staged_plugins = stage_root / "plugins"
+        self._staged_plugins = staged_plugins if staged_plugins.is_dir() and any(staged_plugins.iterdir()) else None
         return staged
 
     def apply(self, activate: bool = True, actor: str = "system") -> dict:
@@ -177,6 +180,7 @@ class Updater:
             "sha256": manifest["sha256"],
             "verified": True,
             "restartRequired": True,
+            "pluginsUpdated": self._staged_plugins is not None,
         }
         if activate:
             result.update(self._activate(staged, latest, actor))
@@ -192,13 +196,22 @@ class Updater:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
         backup = self.paths.updates / f"backup-{self.current_version}-{stamp}"
         backup.parent.mkdir(parents=True, exist_ok=True)
+        plugins_target = self.package_dir.parent / "plugins"
+        staged_plugins = self._staged_plugins
+        plugins_backup: Path | None = None
+        if staged_plugins is not None and plugins_target.exists():
+            plugins_backup = self.paths.updates / f"backup-plugins-{self.current_version}-{stamp}"
+            shutil.copytree(plugins_target, plugins_backup)
         try:
             shutil.copytree(self.package_dir, backup)
             shutil.rmtree(self.package_dir)
             shutil.copytree(staged, self.package_dir)
+            if staged_plugins is not None:
+                if plugins_target.exists():
+                    shutil.rmtree(plugins_target)
+                shutil.copytree(staged_plugins, plugins_target)
         except OSError as exc:
-            if backup.exists() and not self.package_dir.exists():
-                shutil.copytree(backup, self.package_dir)
+            self._rollback(backup, plugins_backup, plugins_target)
             raise UpdateError(f"Could not swap in the new package: {exc}. The previous files were kept.") from exc
 
         environment = {
@@ -215,13 +228,13 @@ class Updater:
                 timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
-            self._rollback(backup)
+            self._rollback(backup, plugins_backup, plugins_target)
             raise UpdateError(f"The new package could not be import-tested ({exc}); the previous files were restored.") from exc
 
         reported = (completed.stdout or "").strip().splitlines()[-1] if completed.stdout.strip() else ""
         if completed.returncode != 0 or reported != latest:
             detail = (completed.stderr or completed.stdout or "").strip()[-400:]
-            self._rollback(backup)
+            self._rollback(backup, plugins_backup, plugins_target)
             raise UpdateError(
                 f"The new package reported '{reported or 'nothing'}' instead of {latest} "
                 f"(exit {completed.returncode}). The previous files were restored. {detail}".strip()
@@ -232,10 +245,15 @@ class Updater:
                 "update.activate", latest,
                 {"from": self.current_version, "backup": str(backup), "restartRequired": True}, actor=actor,
             )
-        return {"backup": str(backup), "activatedVersion": reported, "restartRequired": True}
+        return {"backup": str(backup), "activatedVersion": reported, "restartRequired": True,
+                "pluginsUpdated": staged_plugins is not None,
+                "pluginsBackup": str(plugins_backup) if plugins_backup else None}
 
-    def _rollback(self, backup: Path) -> None:
+    def _rollback(self, backup: Path, plugins_backup: Path | None = None, plugins_target: Path | None = None) -> None:
         if not backup.exists():
             raise UpdateError(f"Cannot roll back: the backup directory {backup} is gone.")
         shutil.rmtree(self.package_dir, ignore_errors=True)
         shutil.copytree(backup, self.package_dir)
+        if plugins_backup is not None and plugins_target is not None:
+            shutil.rmtree(plugins_target, ignore_errors=True)
+            shutil.copytree(plugins_backup, plugins_target)

@@ -275,6 +275,15 @@ class PluginRegistry:
                 atomic_write_json(target / "provenance.json", provenance)
                 self.host.reload()
                 installed = self.host.get(manifest.id)
+                enabled = self.host.enabled(installed.id)
+                note = None
+                if accept_permissions and not enabled:
+                    known = {item["id"] for item in self.host.list()}
+                    missing = [dep for dep in installed.dependencies if dep not in known]
+                    if missing:
+                        note = f"Installed but left disabled: it needs {', '.join(missing)}."
+                    else:
+                        enabled = bool(self.host.set_enabled(installed.id, True)["enabled"])
                 if self.audit:
                     self.audit.append(
                         "registry.install",
@@ -290,6 +299,8 @@ class PluginRegistry:
                     "permissions": list(installed.permissions),
                     "digest": entry["digest"],
                     "backup": str(replaced) if replaced else None,
+                    "enabled": enabled,
+                    "note": note,
                 }
             except (PluginError, ValueError) as exc:
                 raise RegistryError(f"'{plugin_id}' failed manifest validation: {exc}") from exc

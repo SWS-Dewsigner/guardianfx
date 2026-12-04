@@ -86,19 +86,28 @@ def publish_registry(plugins_dir: Path, key: Path, out: Path) -> dict:
 
 
 def publish_update(version: str, key: Path, out: Path, notes: str) -> dict:
+    """Archive the package and the built-in plugins that ship beside it.
+
+    The archive carries ``guardianfx/`` and ``plugins/`` at its root, so an
+    existing installation receives new built-in plugins as well as new code.
+    User plugins live in the data folder and are never part of the archive.
+    """
     package = ROOT / "guardianfx"
     if not (package / "__init__.py").is_file():
         raise SystemExit(f"{package} is not a GuardianFX package")
     out.mkdir(parents=True, exist_ok=True)
     archive = out / f"guardianfx-{version}.zip"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
-        for path in sorted(package.rglob("*")):
-            if not path.is_file():
+        for tree in (package, ROOT / "plugins"):
+            if not tree.is_dir():
                 continue
-            relative = path.relative_to(ROOT)
-            if any(part in SKIP_DIRS for part in relative.parts) or path.suffix in SKIP_SUFFIXES:
-                continue
-            bundle.write(path, relative.as_posix())
+            for path in sorted(tree.rglob("*")):
+                if not path.is_file():
+                    continue
+                relative = path.relative_to(ROOT)
+                if any(part in SKIP_DIRS for part in relative.parts) or path.suffix in SKIP_SUFFIXES:
+                    continue
+                bundle.write(path, relative.as_posix())
     data = archive.read_bytes()
     manifest = {
         "schema": 1,

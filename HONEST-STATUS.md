@@ -85,7 +85,7 @@ a regression test where a test could express it.
 
 | Directive item | State | Reason |
 |---|---|---|
-| Windows 11 desktop app | **Exists, not rebuilt here** | `windows-app/EchoGuardFX` is a WPF/.NET 8 application with its own plugin API, quarantine, firewall, evidence and installer work (see the app's `GuardFX Research.md`). It is **WPF, not WinUI 3**; that gap is recorded in `WINDOWS-SETUP.md` §7. This increment did not touch it. |
+| Windows 11 desktop app | **WPF app untouched; a WinUI 3 client added** | `windows-app/EchoGuardFX` is a WPF/.NET 8 application with its own plugin API, quarantine, firewall, evidence and installer work (see the app's `GuardFX Research.md`); it is still WPF and this pass did not rewrite its 36,000 lines. `guardian-core/clients/winui` is a new WinUI 3 (Windows App SDK 1.8) client for the core service that builds and launches; see §7 of `WINDOWS-SETUP.md`. |
 | Single-file wizard installer (Windows) | **Exists, not rebuilt here** | `packaging/build-guardfx.ps1` produces `dist/GuardFX-Setup.exe` with a seven-step WPF wizard, hash-verified payload, silent switches and uninstall. The core service is not packaged by it. |
 | iOS app | **Absent** | Needs macOS and Xcode; nothing can be built or verified on this Windows machine. Shipping Swift that was never compiled would be the exact thing the directive forbids. |
 | Android app | **Source exists, unbuilt** | `android-app/` holds Kotlin/Gradle sources. No APK or AAB has been produced in this repository, and none is claimed. |
@@ -152,3 +152,56 @@ a regression test where a test could express it.
 6. **The Cloud panel was exercised in the browser** (status, registry install,
    update check). Push and pull buttons were not clicked because no token is
    configured on this machine.
+
+## Release 1.2.0 (this pass)
+
+### What changed
+
+- **Six more built-in plugins**, so the core now ships nine: `startup-audit`,
+  `disk-map`, `privacy-audit`, `listening-ports`, `malware-hygiene` and
+  `device-profile`, each with a manifest, declared permissions and a real
+  implementation. `tests/test_plugin_catalogue.py` runs every plugin against
+  this machine rather than a mock.
+- **The registry now carries only what the core does not ship**
+  (`registry-plugins/usb-audit`, `registry-plugins/scheduled-tasks`). The three
+  earlier entries duplicated built-ins and were removed; a registry full of
+  "Built-in" cards was a dead end.
+- **Installing from the registry enables the plugin.** The permission list is
+  what the user just accepted, so a fresh install that had to be enabled by hand
+  was an unfinished flow; a plugin with a missing dependency still installs
+  disabled and the result names the dependency.
+- **The browser UI no longer uses `window.confirm` or `window.prompt`.** They
+  block the page's main thread and do not exist in Electron. This was found by
+  clicking Install: the tab froze with the native dialog. All three call sites
+  now use an in-page `<dialog>` (`askDialog` in `ui/app.js`).
+- **Distribution code trimmed.** `GitHub.user`, `create_repository`, `directory`,
+  `put_text` and `delete` were removed: nothing in the product called them (only
+  the client's own tests), which contradicted the module's stated rule that it
+  implements only the endpoints its features need. The tests now exercise `put`
+  directly, and the suite is 145 tests instead of 147.
+
+### Verified in this pass
+
+| Check | Result |
+|---|---|
+| Suite after the changes | `python -m unittest discover -s tests -t .` → **145 tests, OK**; `compileall` clean; `node --check ui/app.js` clean |
+| Nine plugins, real data | `usb-audit` was installed from GitHub and run; the nine built-ins render in the Plugins view with their manifest actions and `ENABLED` state |
+| Registry, live | `registry refresh` → signature verified, 2 plugins; `registry install usb-audit --accept-permissions` into a clean home → enabled, digest matched, provenance written, then executed (0 recorded USB devices, 0 removable drives on this machine) |
+| Registry install through the UI | Cloud → Refresh registry → Install USB History → in-page confirmation → toast `usb-audit: installed`, card switched to INSTALLED |
+| Update apply, live | a 1.1.0 copy ran `update apply` against `SWS-Dewsigner/guardianfx`: manifest signature verified, 1.2.0 archive downloaded from GitHub, SHA-256 matched, package swapped, import test printed `1.2.0`, backup kept `__version__ = "1.1.0"` and the CLI then reported 1.2.0 |
+| WinUI 3 client | `clients/winui` builds with Windows App SDK 1.8 (0 warnings, 0 errors) and launches a responding window titled `EchoGuardFX` |
+
+### Not verified in this pass
+
+- **The WinUI client's own flows were not clicked.** The window opens and
+  responds, but sign-in, the overview and a plugin run were exercised through the
+  web UI and CLI, not inside the WinUI app. Its HTTP client is therefore
+  compiled but not exercised at runtime.
+- **`usb-audit` returned an empty list**: this machine has no USB storage history
+  recorded, so a populated device list was not observed. `scheduled-tasks`
+  returned real tasks (AMD, JetBrains, a `wscript` entry), which is the evidence
+  that the registry-only code runs against the OS.
+- **A live cloud-sync push still needs a token and a private repository**, and
+  was not run.
+- **The 36,000-line WPF application is still WPF.** Full WinUI 3 migration was
+  not attempted in this pass; the new client is additional, not a replacement.

@@ -20,6 +20,49 @@ function el(tag, className, text) {
   return node;
 }
 
+// window.confirm and window.prompt block the page's main thread and do not
+// exist in Electron, so every confirmation uses an in-page <dialog> instead.
+// Resolves true when confirmed, the trimmed text for an input dialog, or null
+// when the user cancels.
+function askDialog({ title, message, value }) {
+  return new Promise((resolve) => {
+    const dialog = el("dialog", "ask");
+    dialog.appendChild(el("h3", null, title));
+    dialog.appendChild(el("p", "ask-body", message));
+    let input = null;
+    if (value !== undefined) {
+      input = el("input", "ask-input");
+      input.type = "text";
+      input.value = value;
+      input.setAttribute("aria-label", title);
+      dialog.appendChild(input);
+    }
+    const foot = el("div", "foot ask-foot");
+    const cancel = el("button", "btn ghost", "Cancel");
+    const accept = el("button", "btn primary", "Confirm");
+    cancel.type = "button";
+    accept.type = "button";
+    foot.append(cancel, accept);
+    dialog.appendChild(foot);
+    const finish = (confirmed) => {
+      dialog.close();
+      dialog.remove();
+      resolve(confirmed ? (input ? input.value.trim() || null : true) : null);
+    };
+    cancel.addEventListener("click", () => finish(false));
+    accept.addEventListener("click", () => finish(true));
+    dialog.addEventListener("cancel", (event) => { event.preventDefault(); finish(false); });
+    if (input) {
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") { event.preventDefault(); finish(true); }
+      });
+    }
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    if (input) { input.focus(); input.select(); } else { accept.focus(); }
+  });
+}
+
 function clear(node) {
   while (node.firstChild) node.removeChild(node.firstChild);
 }
@@ -354,7 +397,11 @@ async function showDevice(ip) {
     const actions = el("div", "row");
     const rename = el("button", "btn ghost small", "Rename");
     rename.addEventListener("click", async () => {
-      const name = window.prompt("Name this device", device.name || device.ip);
+      const name = await askDialog({
+        title: "Name this device",
+        message: "The name is stored locally and shown in the device list.",
+        value: device.name || device.ip,
+      });
       if (!name) return;
       try {
         await api(`/api/lan/devices/${ip}/name`, { method: "POST", body: { name } });
@@ -728,10 +775,14 @@ async function loadRegistry() {
     const button = el("button", "btn small", builtin ? "Built-in" : (plugin.installed ? (plugin.updateAvailable ? "Update" : "Reinstall") : "Install"));
     button.disabled = builtin;
     button.addEventListener("click", async () => {
-      const ask = plugin.permissions.length
-        ? `Install ${plugin.name} v${plugin.version}?\n\nIt requests:\n${plugin.permissions.join("\n")}`
-        : `Install ${plugin.name} v${plugin.version}? It requests no permissions.`;
-      if (!window.confirm(ask)) return;
+      const requested = plugin.permissions.length
+        ? `It requests: ${plugin.permissions.join(", ")}.`
+        : "It requests no permissions.";
+      const accepted = await askDialog({
+        title: `Install ${plugin.name} v${plugin.version}?`,
+        message: `${plugin.summary || "This plugin comes from the signed registry."}\n\n${requested}`,
+      });
+      if (!accepted) return;
       button.disabled = true;
       try {
         const result = await api("/api/cloud/registry/install", {
@@ -797,7 +848,11 @@ $("#registryRefresh").addEventListener("click", async () => {
 $("#updateCheck").addEventListener("click", () => checkUpdate());
 
 $("#updateApply").addEventListener("click", async () => {
-  if (!window.confirm("Install the signed update now? The new files are import-tested and the previous version is kept as a backup.")) return;
+  const accepted = await askDialog({
+    title: "Install this update?",
+    message: "The new files are import-tested before the swap and the previous version is kept as a backup.",
+  });
+  if (!accepted) return;
   const button = $("#updateApply");
   button.disabled = true;
   try {

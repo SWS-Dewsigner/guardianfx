@@ -98,7 +98,26 @@ with its folder and reason, rather than being silently skipped.
 
 ## Worked examples in this repository
 
+Built in (`plugins/`, enabled by default):
+
 - `plugins/lan-patrol` — pure digest of scan results, no permissions.
 - `plugins/finding-triage` — groups findings by rule code, no permissions.
 - `plugins/temp-audit` — walks a folder the caller supplies, measures sizes,
   reports the largest files, and returns `deleted: 0`.
+- `plugins/startup-audit` — Run keys and Startup folders, read-only.
+- `plugins/disk-map` — bounded folder measurement with a file cap.
+- `plugins/privacy-audit` — four Windows privacy switches, read-only.
+- `plugins/listening-ports` — `netstat` plus `tasklist` attribution.
+- `plugins/malware-hygiene` — SHA-256 and name heuristics, labelled `heuristic`
+  because it is not an antivirus.
+- `plugins/device-profile` — OS build, CPU, memory and fixed disks.
+
+Registry-only (`registry-plugins/`, installed from the signed registry):
+
+- `registry-plugins/usb-audit` — recorded USB storage devices and the removable
+  drives mounted now.
+- `registry-plugins/scheduled-tasks` — scheduled tasks with state, author and
+  command, flagging the ones not authored by Microsoft.
+
+A registry install lands in the user plugin folder and is enabled when the
+caller accepted the permission list; see `docs/DISTRIBUTION.md`.

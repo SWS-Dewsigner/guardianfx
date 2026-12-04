@@ -213,6 +213,36 @@ tbody tr:hover { background: rgba(53, 230, 255, 0.05); }
 .card p { font-size: 12px; color: var(--muted); line-height: 1.55; }
 .card .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
+/* in-page dialogs: window.confirm/prompt block the UI thread and are absent in Electron */
+dialog.ask {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+  max-width: 420px;
+  background: #0b1520;
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+dialog.ask::backdrop { background: rgba(3, 7, 12, 0.62); }
+
+dialog.ask h3 { font-size: 15px; margin-bottom: 8px; }
+
+.ask-body { white-space: pre-line; color: var(--muted); font-size: 13px; line-height: 1.55; }
+
+.ask-input {
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(9, 20, 32, 0.9);
+  color: var(--ink);
+  font: inherit;
+}
+
+.ask-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
 .toast {
   position: fixed;
   bottom: 22px;

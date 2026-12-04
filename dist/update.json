@@ -1,9 +1,9 @@
 {
   "minCore": "1.0.0",
-  "notes": "Nine built-in plugins, a two-plugin signed registry, and the distribution layer reviewed.",
+  "notes": "Nine built-in plugins, a two-plugin signed registry, WinUI 3 client, and updates that now carry plugins/",
   "package": "dist/guardianfx-1.2.0.zip",
-  "released": "2026-12-04T19:17:44+00:00",
+  "released": "2026-12-04T19:36:05+00:00",
   "schema": 1,
-  "sha256": "5dea7cb37af18fca83f5edfd400fe526f439369ac879a9faa3b10ccb1ad6817a",
+  "sha256": "2c274d28489ab2de8b0c1cbeb93c510170eb600b0e21ea3a41f61a035de14bd1",
   "version": "1.2.0"
 }

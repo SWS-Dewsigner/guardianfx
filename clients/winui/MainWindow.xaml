@@ -1,0 +1,159 @@
+<Window
+    x:Class="EchoGuardFX.WinUI.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:EchoGuardFX.WinUI"
+    Title="EchoGuardFX">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="248" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <NavigationView
+            x:Name="Nav"
+            Grid.Column="0"
+            AlwaysShowHeader="False"
+            IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False"
+            PaneDisplayMode="Left"
+            SelectionChanged="Nav_SelectionChanged">
+            <NavigationView.MenuItems>
+                <NavigationViewItem Content="Overview" IsSelected="True" Tag="overview">
+                    <NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Home" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Plugins" Tag="plugins">
+                    <NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="AllApps" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem Content="Sign out" Tag="signout">
+                    <NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Permissions" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.FooterMenuItems>
+        </NavigationView>
+
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid Padding="20,16" ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="220" />
+                    <ColumnDefinition Width="220" />
+                    <ColumnDefinition Width="180" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Service" />
+                <TextBox x:Name="ServerBox" Grid.Column="1" PlaceholderText="http://127.0.0.1:7900" />
+                <TextBox x:Name="EmailBox" Grid.Column="2" PlaceholderText="email" />
+                <PasswordBox x:Name="PasswordBox" Grid.Column="3" PlaceholderText="password" />
+                <Button
+                    x:Name="SignInButton"
+                    Grid.Column="4"
+                    Click="SignIn_Click"
+                    Content="Sign in"
+                    Style="{StaticResource AccentButtonStyle}" />
+                <TextBlock
+                    x:Name="SignedInText"
+                    Grid.Column="5"
+                    VerticalAlignment="Center"
+                    Opacity="0.75"
+                    Text="Not connected" />
+            </Grid>
+
+            <InfoBar
+                x:Name="ErrorBar"
+                Grid.Row="1"
+                Margin="20,0"
+                IsClosable="True"
+                IsOpen="False"
+                Severity="Error"
+                Title="Could not complete that" />
+
+            <ScrollViewer Grid.Row="2" Padding="20,8,20,24">
+                <Grid>
+                    <StackPanel x:Name="OverviewPanel" Spacing="14">
+                        <TextBlock FontSize="22" FontWeight="SemiBold" Style="{StaticResource TitleTextBlockStyle}" Text="Overview" />
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Button Click="RefreshOverview_Click" Content="Refresh" />
+                            <ProgressRing x:Name="OverviewBusy" Height="20" Width="20" IsActive="False" />
+                        </StackPanel>
+                        <TextBlock x:Name="OverviewText" FontFamily="Consolas" IsTextSelectionEnabled="True" Text="Sign in to read the live status." TextWrapping="Wrap" />
+                        <Expander HorizontalAlignment="Stretch" Header="Raw status payload">
+                            <TextBox
+                                x:Name="StatusJson"
+                                AcceptsReturn="True"
+                                FontFamily="Consolas"
+                                IsReadOnly="True"
+                                MinHeight="220"
+                                TextWrapping="Wrap" />
+                        </Expander>
+                    </StackPanel>
+
+                    <Grid x:Name="PluginsPanel" ColumnSpacing="16" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="380" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Spacing="10">
+                            <TextBlock FontSize="22" FontWeight="SemiBold" Style="{StaticResource TitleTextBlockStyle}" Text="Plugins" />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Button Click="ReloadPlugins_Click" Content="Reload plugins" />
+                                <ProgressRing x:Name="PluginBusy" Height="20" Width="20" IsActive="False" />
+                            </StackPanel>
+                            <ListView
+                                x:Name="PluginList"
+                                SelectionChanged="PluginList_SelectionChanged"
+                                SelectionMode="Single">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate x:DataType="local:PluginItem">
+                                        <StackPanel Padding="4,6" Spacing="2">
+                                            <TextBlock FontWeight="SemiBold" Text="{x:Bind Title}" />
+                                            <TextBlock FontSize="12" Opacity="0.7" Text="{x:Bind Subtitle}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                            <TextBlock x:Name="PluginErrors" Opacity="0.8" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Spacing="10">
+                            <TextBlock x:Name="DetailTitle" FontSize="18" FontWeight="SemiBold" Text="Select a plugin" />
+                            <TextBlock x:Name="DetailMeta" Opacity="0.7" Text="Every action runs in the service's isolated worker process." />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <ComboBox x:Name="ActionCombo" MinWidth="220" PlaceholderText="action" />
+                                <Button
+                                    x:Name="RunButton"
+                                    Click="Run_Click"
+                                    Content="Run action"
+                                    IsEnabled="False"
+                                    Style="{StaticResource AccentButtonStyle}" />
+                            </StackPanel>
+                            <TextBox
+                                x:Name="ResultBox"
+                                AcceptsReturn="True"
+                                FontFamily="Consolas"
+                                IsReadOnly="True"
+                                MinHeight="320"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>
