@@ -30,7 +30,7 @@ guardian-core/
   plugins/           nine built-in plugins (LAN, cleaner, triage, startup, disk,
                      privacy, ports, executable hygiene, device profile)
   registry-plugins/  plugins published only through the signed registry
-  tests/             145 unit and integration tests
+  tests/             147 unit and integration tests
   tools/publish.py   maintainer tool that signs the registry and the release
   dist/              signed release archive and update manifest
 ```
@@ -135,10 +135,11 @@ public half ships inside the package (`guardianfx/trust/`).
   the core does not ship (`usb-audit`, `scheduled-tasks`); the nine built-ins
   arrive with the package.
 - **Auto-update** reads a signed `update.json`, verifies the archive SHA-256,
-  extracts with path-traversal and symlink guards, keeps the previous package as
-  a backup, swaps in the new files, import-tests them in a subprocess and
-  compares the version. A failure restores the previous files. Activation needs
-  a service restart and says so.
+  extracts with path-traversal and symlink guards, keeps the previous package and
+  plugins as backups, swaps in the new `guardianfx/` and `plugins/` trees,
+  import-tests the package in a subprocess and compares the version. A failure
+  restores both. Activation needs a service restart and says so. User plugins
+  live in the data folder and are never part of an update archive.
 
 ```bash
 guardianfx cloud status | push | pull --apply | auto --interval 900
@@ -154,7 +155,7 @@ and `docs/DISTRIBUTION.md` cover the formats, key handling and failure modes.
 
 | Check | Result |
 |---|---|
-| Unit + integration suite | `python -m unittest discover -s tests -t .` → **145 tests, OK** |
+| Unit + integration suite | `python -m unittest discover -s tests -t .` → **147 tests, OK** |
 | Real LAN scan (this machine, two /24s) | **9 devices, 8 findings, 27.3 s** over 504 probed hosts; gateway `192.168.0.1` (TP-Link) |
 | Risk rules on that scan | `192.168.1.200` (TL-SG2210P) **critical** for open Telnet; gateway **medium** for UPnP; own SMB listeners **low** |
 | IEEE OUI registry sync | **40,617 assignments**, 3.9 MB, cached and used for vendor names |
@@ -167,7 +168,7 @@ and `docs/DISTRIBUTION.md` cover the formats, key handling and failure modes.
 | Nine built-in plugins | `plugins list` and the Plugins view show all nine enabled, each with its declared actions; `tests/test_plugin_catalogue.py` runs every one against real machine data |
 | Signed registry, live | `registry refresh` against `SWS-Dewsigner/guardianfx-plugins` → signature verified, 2 plugins; `registry install usb-audit --accept-permissions` into a clean home → enabled, digest matched, provenance written, plugin executed and returned this machine's USB history (0 recorded devices, 0 removable drives) |
 | Registry install through the UI | Cloud → *Refresh registry* → *Install* on USB History → in-page confirmation → toast `usb-audit: installed`, card switched to INSTALLED |
-| Signed update apply, live | a copy of the package at 1.1.0 ran `update apply` against `SWS-Dewsigner/guardianfx`: manifest signature verified, 1.2.0 archive downloaded from GitHub, SHA-256 matched `5dea7cb3…`, package swapped, import test printed `1.2.0`, backup directory kept `__version__ = "1.1.0"` |
+| Signed update apply, live | a copy of the package at 1.1.0 with an empty `plugins/` ran `update apply` against `SWS-Dewsigner/guardianfx`: manifest signature verified, the 1.2.0 archive downloaded from GitHub, SHA-256 matched `2c274d28…`, package swapped, import test printed `1.2.0`, **all nine plugins restored from the archive**, and backups of both the package and the old plugins were kept |
 | Windows client (WinUI 3) | `clients/winui` builds with Windows App SDK 1.8 (0 warnings) and launches a responding window titled `EchoGuardFX`; the sign-in and plugin flows were not clicked inside the app |
 | Cloud sync | push, pull, conflict, public-repository refusal and audit records covered by tests against a loopback GitHub API stand-in; a live push needs a token and a private repository |
 

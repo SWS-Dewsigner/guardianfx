@@ -178,17 +178,22 @@ a regression test where a test could express it.
   `put_text` and `delete` were removed: nothing in the product called them (only
   the client's own tests), which contradicted the module's stated rule that it
   implements only the endpoints its features need. The tests now exercise `put`
-  directly, and the suite is 145 tests instead of 147.
+  directly.
+- **The update archive carries `plugins/`.** Publishing previously zipped only
+  the `guardianfx/` package, so a 1.1.0 installation could have updated the code
+  and never received the six new built-in plugins. The archive now contains both
+  trees, activation swaps both and keeps a backup of each, and two tests cover
+  the case where an archive has no plugins (the existing ones are left alone).
 
 ### Verified in this pass
 
 | Check | Result |
 |---|---|
-| Suite after the changes | `python -m unittest discover -s tests -t .` → **145 tests, OK**; `compileall` clean; `node --check ui/app.js` clean |
+| Suite after the changes | `python -m unittest discover -s tests -t .` → **147 tests, OK**; `compileall` clean; `node --check ui/app.js` clean |
 | Nine plugins, real data | `usb-audit` was installed from GitHub and run; the nine built-ins render in the Plugins view with their manifest actions and `ENABLED` state |
 | Registry, live | `registry refresh` → signature verified, 2 plugins; `registry install usb-audit --accept-permissions` into a clean home → enabled, digest matched, provenance written, then executed (0 recorded USB devices, 0 removable drives on this machine) |
 | Registry install through the UI | Cloud → Refresh registry → Install USB History → in-page confirmation → toast `usb-audit: installed`, card switched to INSTALLED |
-| Update apply, live | a 1.1.0 copy ran `update apply` against `SWS-Dewsigner/guardianfx`: manifest signature verified, 1.2.0 archive downloaded from GitHub, SHA-256 matched, package swapped, import test printed `1.2.0`, backup kept `__version__ = "1.1.0"` and the CLI then reported 1.2.0 |
+| Update apply, live | a 1.1.0 copy with an empty `plugins/` ran `update apply` against `SWS-Dewsigner/guardianfx`: manifest signature verified, 1.2.0 archive downloaded from GitHub, SHA-256 matched `2c274d28…`, `pluginsUpdated: true`, all nine plugins restored from the archive, both backups written, import test printed `1.2.0` and the CLI then reported 1.2.0 |
 | WinUI 3 client | `clients/winui` builds with Windows App SDK 1.8 (0 warnings, 0 errors) and launches a responding window titled `EchoGuardFX` |
 
 ### Not verified in this pass

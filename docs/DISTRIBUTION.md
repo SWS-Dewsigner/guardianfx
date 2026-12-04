@@ -73,11 +73,16 @@ Sign after the last edit: the signature covers the exact bytes.
 `update.json` (schema 1) names `version`, `package`, `sha256`, `minCore` and
 `notes`; `update.json.sig` signs those bytes.
 
+The archive contains `guardianfx/` and `plugins/`. The plugins tree is the
+built-in engines only; user plugins live in the data folder and are never part
+of a release.
+
 Client sequence: fetch and verify the manifest, compare versions, download the
 archive, verify SHA-256, extract with path-traversal and symlink guards, require
 `guardianfx/__init__.py` at the archive root, copy the current package to
-`<home>/updates/backup-<version>-<stamp>/`, swap in the new files, import-test in
-a subprocess and compare the printed version. Any failure restores the backup
+`<home>/updates/backup-<version>-<stamp>/` and the current plugins to
+`backup-plugins-<version>-<stamp>/`, swap in both trees, import-test in a
+subprocess and compare the printed version. Any failure restores both backups
 and reports the reason. Activation takes effect on the next service start.
 
 Publish:
